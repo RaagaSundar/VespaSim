@@ -7,14 +7,14 @@
 swarm:
   # Number of agents. Target operating range is 8-15 full-fidelity agents.
   # Each agent costs roughly one CPU core (PX4 SITL is effectively single-core) plus a
-  # share of the gz physics server, so `count` should stay <= nproc - 2.
+  # share of the physics server, so `count` should stay <= nproc - 2.
   count: 8
 
   # Model directory name under models/. Must contain model.sdf + model.config.
   model: vespa_x500
 
-  # Gazebo world name. The generated SDF lands in worlds/generated/<world>.sdf and the
-  # gz-transport namespace becomes /world/<world>/...
+  # Simulator world name. The generated SDF lands in worlds/generated/<world>.sdf and the
+  # transport namespace becomes /world/<world>/...
   world: vespa_swarm
 
 formation:
@@ -25,7 +25,7 @@ formation:
   # margin; too tight and agents clip each other on spawn or wash each other on takeoff.
   spacing: 4.0
 
-  # Formation centre / start corner, in gz world frame ENU (x=East, y=North, z=Up).
+  # Formation centre / start corner, in simulator world frame ENU (x=East, y=North, z=Up).
   # z is the spawn height above ground. The x500's base_link sits 0.24 m above its origin,
   # so z=0.2 puts the legs just on the ground without initial interpenetration.
   origin: [0.0, 0.0, 0.20]
@@ -44,7 +44,7 @@ formation:
   yaw: 0.0
 
 px4:
-  # Airframe id. 4001 = gz x500 quadrotor (ROMFS/.../airframes/4001_gz_x500).
+  # Airframe id. 4001 = the x500 quadrotor airframe (ROMFS/.../airframes/4001_gz_x500).
   # This supplies the mixer and rotor geometry; it only *defaults* the model name, so our
   # custom model survives.
   autostart: 4001
@@ -58,10 +58,10 @@ px4:
   # local position estimate before declaring that agent failed.
   ready_timeout_s: 90
 
-  # Run gz headless. Mandatory above ~4 agents; rendering dominates cost at swarm scale.
+  # Run the simulator headless. Mandatory above ~4 agents; rendering dominates cost at swarm scale.
   headless: true
 
 sim:
-  # Physics real-time factor cap. Leave at 1.0 for a swarm — PX4's gz integration slaves
+  # Physics real-time factor cap. Leave at 1.0 for a swarm — PX4's simulator integration slaves
   # PX4's clock to gz with no back-pressure, so running fast starves the autopilots.
   real_time_factor: 1.0

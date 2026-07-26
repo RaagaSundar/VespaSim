@@ -1,6 +1,6 @@
 """VespaSim simulation core.
 
-Brings up N PX4-flown drone agents in one Gazebo Harmonic world and exposes each agent's
+Brings up N PX4-flown drone agents in one simulator world and exposes each agent's
 state and command topics per interface/swarm_contract.md.
 
 Layout:

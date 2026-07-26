@@ -1,20 +1,20 @@
-"""Runtime entity spawn/despawn via the world's UserCommands services.
+"""Runtime entity spawn/despawn via the world's user-commands services.
 
-The world SDF must load gz-sim-user-commands-system or none of these services exist.
+The world SDF must load the user-commands system plugin or none of these services exist.
 
 WHY THE /blocking VARIANTS
 --------------------------
-UserCommands advertises every service twice (UserCommands.cc lines 738-799). The plain
-name is asynchronous: it queues the command and returns data:true *unconditionally*,
-before the spawn has been attempted. A `true` from /world/<w>/create therefore says
-nothing about whether anything spawned. Only the /blocking variant waits for the real
-result. Everything here uses /blocking; the server-side timeout is a hardcoded 5000 ms.
+The engine advertises every one of these services twice. The plain name is asynchronous:
+it queues the command and returns data:true *unconditionally*, before the spawn has been
+attempted. A `true` from /world/<w>/create therefore says nothing about whether anything
+spawned. Only the /blocking variant waits for the real result. Everything here uses
+/blocking; the server-side timeout is a hardcoded 5000 ms.
 
-WHY WE SPAWN INSTEAD OF LETTING PX4 DO IT
------------------------------------------
-PX4's px4-rc.gzsim spawns with allow_renaming:false and sends the service output to
-/dev/null (line 127), so a name collision fails silently and only shows up later as an
-opaque gz_bridge error. Owning creation here makes naming, pose and failure explicit, and
+WHY WE SPAWN INSTEAD OF LETTING THE AUTOPILOT DO IT
+---------------------------------------------------
+PX4's simulator startup script spawns with allow_renaming:false and sends the service
+output to /dev/null, so a name collision fails silently and only shows up later as an
+opaque bridge error. Owning creation here makes naming, pose and failure explicit, and
 PX4 attaches to the result via PX4_GZ_MODEL_NAME.
 """
 
@@ -25,13 +25,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Sequence
 
-from gz.msgs10.boolean_pb2 import Boolean
-from gz.msgs10.entity_factory_pb2 import EntityFactory
-from gz.msgs10.entity_factory_v_pb2 import EntityFactory_V
-from gz.msgs10.entity_pb2 import Entity
-from gz.transport13 import Node
-
 from .config import REPO_ROOT, AgentSpec, Pose
+from .runtime import Boolean, Entity, EntityFactory, EntityFactory_V, Node
 
 DEFAULT_TIMEOUT_MS = 8000
 
@@ -86,8 +81,8 @@ class SwarmSpawner:
         if not ok:
             raise SpawnError(
                 f"{what}: service call failed or timed out after {self.timeout_ms} ms. "
-                f"Is the gz server running with world '{self.world}' and does that world "
-                f"load gz-sim-user-commands-system?"
+                f"Is the simulation server running with world '{self.world}', and does that "
+                f"world load the user-commands system plugin?"
             )
         if not rep.data:
             raise SpawnError(
@@ -126,7 +121,7 @@ class SwarmSpawner:
         self._assert_ok(ok, rep, f"spawning {spec.model_name}")
 
     def remove(self, model_name: str) -> None:
-        """Remove a model. It must be a direct child of the world (UserCommands.cc:1147)."""
+        """Remove a model. It must be a direct child of the world; nested models are rejected."""
         req = Entity()
         req.name = model_name
         req.type = Entity.MODEL

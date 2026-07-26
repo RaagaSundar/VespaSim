@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from vespa_sim import config as cfgmod  # noqa: E402
+from vespa_sim import procs  # noqa: E402
 from vespa_sim import spawn as spawnmod  # noqa: E402
 from vespa_sim import world as worldmod  # noqa: E402
 
@@ -44,10 +45,10 @@ def wait_for(predicate, timeout: float, interval: float = 0.5) -> bool:
 
 
 def main() -> int:
-    if subprocess.run(["pgrep", "-x", "gz"], capture_output=True).returncode == 0:
-        print("A gz process is already running; refusing to run against stale state.",
-              file=sys.stderr)
-        print("Stop it with: pkill -9 -x gz", file=sys.stderr)
+    try:
+        procs.assert_clean()
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
         return 1
 
     cfg = dataclasses.replace(cfgmod.load(), count=BOOT_AGENTS)
@@ -141,7 +142,7 @@ def main() -> int:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             pass
-        subprocess.run(["pkill", "-9", "-x", "gz"], capture_output=True)
+        procs.sim_kill()
 
     print()
     if failures:

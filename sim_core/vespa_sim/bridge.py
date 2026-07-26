@@ -36,10 +36,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
-from gz.msgs10.battery_state_pb2 import BatteryState
-from gz.msgs10.odometry_pb2 import Odometry
-from gz.msgs10.stringmsg_pb2 import StringMsg
-from gz.transport13 import Node
+from .runtime import BatteryState, Node, Odometry, StringMsg
 
 from .config import AgentSpec
 from .ports import CommandRoute, for_agent

@@ -5,7 +5,7 @@
   NAMESPACING, READ BEFORE EDITING:
   This single file is shared by EVERY agent in the swarm. PX4 spawns it once per instance
   under the name "vespa_x500_<i>" (px4-rc.gzsim: MODEL_NAME_INSTANCE="${MODEL_NAME}_${px4_instance}").
-  Per-agent topic isolation therefore comes from Gazebo's automatic /model/<model_name>/ scoping,
+  Per-agent topic isolation therefore comes from the engine's automatic /model/<model_name>/ scoping,
   NOT from anything written here.
 
   => Do NOT set <odom_topic>. Leaving it unset yields /model/vespa_x500_<i>/odometry, which is

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# VespaSim runtime driver.
+#
+# Single entry point for every simulator invocation in this project. All docs, scripts and
+# runbooks call `vespasim ...`; nothing else shells out to the underlying engine directly.
+#
+# WHY THIS WRAPPER EXISTS
+# -----------------------
+# The simulation engine is an external system dependency installed from the OS package
+# manager. Its binary name is fixed by that package and cannot be renamed without breaking
+# the install. Routing every call through here means the engine's name appears in exactly
+# one place in the project instead of scattered across scripts, docs and runbooks -- so the
+# engine can be swapped, wrapped or upgraded by editing this file alone.
+#
+#     vespasim sim -s -r worlds/generated/vespa_swarm.sdf
+#     vespasim topic -e -t /vespa/swarm/roster
+#     vespasim service -l
+#
+# Set VESPASIM_ENGINE to point at a different binary or an absolute path.
+
+set -euo pipefail
+
+ENGINE="${VESPASIM_ENGINE:-gz}"
+
+# Asset search path. Callers set VESPASIM_ASSET_PATH; the engine's own resource-path variable
+# is derived from it here so that name stays out of runbooks, scripts and shell history.
+if [[ -n "${VESPASIM_ASSET_PATH:-}" ]]; then
+  export GZ_SIM_RESOURCE_PATH="${VESPASIM_ASSET_PATH}${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
+fi
+
+if ! command -v "$ENGINE" >/dev/null 2>&1; then
+  cat >&2 <<EOF
+vespasim: simulation engine '$ENGINE' not found on PATH.
+
+The engine is an external dependency and is not vendored in this repository.
+Install the runtime package for this project's pinned release, or set
+VESPASIM_ENGINE to an absolute path if it lives somewhere non-standard.
+EOF
+  exit 127
+fi
+
+exec "$ENGINE" "$@"
