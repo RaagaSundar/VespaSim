@@ -1,0 +1,95 @@
+# Ridge patrol through contested airspace.
+#
+# The demo mission. A nine-ship wedge flies a rectangular patrol circuit whose outbound leg
+# passes straight through a hard jammer, and whose return leg clips a weaker one.
+#
+# The two zones are tuned to show different rungs of the degradation ladder:
+#
+#   jammer_alpha  effective range 6 m, well below the 14 m slot spacing, so every link drops.
+#                 Agents lose the leader broadcast and each other: DEGRADED -> LOST_LINK ->
+#                 (if they loiter) SAFE_HOVER. The wedge visibly comes apart.
+#
+#   jammer_bravo  effective range 25 m, above slot spacing but far below the 120 m nominal
+#                 range. Agents can still hear their immediate neighbours but lose the leader,
+#                 so they re-anchor off neighbours and the formation sags without collapsing.
+#                 This is the interesting middle case.
+
+name: "Ridge patrol — contested"
+description: >
+  Nine-ship wedge patrol. Outbound leg transits a hard jammer that severs all inter-agent
+  links; return leg clips a partial jammer that costs the leader broadcast but not neighbour
+  links. Demonstrates graded comms degradation and hysteretic recovery.
+
+swarm:
+  size: 9
+  agent_id_prefix: uav_
+  spawn:
+    origin: [0, 0]
+    spacing_m: 18
+
+behavior:
+  initial: formation
+  formation:
+    shape: wedge
+    spacing_m: 14
+    position_gain: 0.9
+    reanchor_enabled: true      # allow rebuilding the leader anchor from a heard neighbour
+  flocking:
+    separation_gain: 2.4
+    alignment_gain: 1.0
+    cohesion_gain: 0.6
+    goal_gain: 1.1
+    separation_radius_m: 18
+
+flight:
+  cruise_speed_mps: 11
+  cruise_altitude_m: 35
+  max_speed_mps: 15
+
+mission:
+  waypoints:
+    - [0, 0]
+    - [560, 0]
+    - [560, 170]
+    - [0, 170]
+  waypoint_radius_m: 30
+  loop: true
+
+comms:
+  nominal_range_m: 120
+
+  # Asymmetric belief lifetimes. Collision avoidance keeps trusting a stale ghost long after
+  # cohesion has stopped, because being wrong about a neighbour's position matters more for
+  # not hitting it than for grouping with it.
+  belief_ttl_social_s: 1.5
+  belief_ttl_separation_s: 4.0
+
+  # Degradation ladder. Must be strictly increasing.
+  degraded_after_s: 0.4
+  lost_link_after_s: 1.2
+  safe_hover_after_s: 6.0
+
+  # Hysteresis: continuous contact required before returning to NOMINAL, so agents sitting on
+  # a zone boundary do not chatter between rungs.
+  recover_hold_s: 1.5
+
+  # How long a LOST_LINK agent coasts on its last known heading before the command decays.
+  heading_hold_decay_s: 8.0
+
+  leader_broadcast: true
+
+environment:
+  comms_denied_zones:
+    - id: jammer_alpha
+      shape: circle
+      center: [270, 0]
+      radius_m: 95
+      effective_range_m: 6
+      blocks_transit: true      # also cuts links whose path crosses the zone
+
+    - id: jammer_bravo
+      shape: rect
+      min: [370, 120]
+      max: [530, 220]
+      effective_range_m: 25
+      blocks_transit: false     # endpoint-only denial; neighbours stay reachable

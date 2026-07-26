@@ -1,0 +1,44 @@
+# Clean formation baseline — no environment constraints.
+#
+# Use this to confirm the coordination layer looks right before introducing comms denial, and
+# to exercise runtime shape switching (line / wedge / grid) from the dashboard. Every agent
+# should sit on its slot with near-zero error for the whole run.
+
+name: "Formation baseline"
+description: >
+  Seven-ship formation on a closed circuit with no jamming. Baseline for comparing against
+  patrol_jammer.yaml, and for exercising runtime formation-shape switching.
+
+swarm:
+  size: 7
+  agent_id_prefix: uav_
+  spawn:
+    origin: [0, 0]
+    spacing_m: 16
+
+behavior:
+  initial: formation
+  formation:
+    shape: line
+    spacing_m: 16
+    position_gain: 0.9
+
+flight:
+  cruise_speed_mps: 10
+  cruise_altitude_m: 30
+  max_speed_mps: 14
+
+mission:
+  waypoints:
+    - [0, 0]
+    - [400, 0]
+    - [400, 260]
+    - [0, 260]
+  waypoint_radius_m: 28
+  loop: true
+
+comms:
+  nominal_range_m: 150
+
+environment:
+  comms_denied_zones: []

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VespaSim — swarm</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="view"></canvas>
+
+    <header id="hud">
+      <div class="title">
+        <h1 id="mission-name">…</h1>
+        <span id="mission-desc"></span>
+      </div>
+      <div class="clock"><span id="clock">0.0</span><small>s</small></div>
+    </header>
+
+    <section id="tally"></section>
+
+    <section id="controls">
+      <div class="group">
+        <label>Behaviour</label>
+        <div class="seg" id="behavior-seg">
+          <button data-cmd="behavior" data-value="formation">Formation</button>
+          <button data-cmd="behavior" data-value="flocking">Flocking</button>
+        </div>
+      </div>
+      <div class="group">
+        <label>Formation shape</label>
+        <div class="seg" id="shape-seg">
+          <button data-cmd="shape" data-value="line">Line</button>
+          <button data-cmd="shape" data-value="wedge">Wedge</button>
+          <button data-cmd="shape" data-value="grid">Grid</button>
+        </div>
+      </div>
+      <div class="group">
+        <label>Sim</label>
+        <div class="seg">
+          <button id="pause-btn">Pause</button>
+        </div>
+      </div>
+      <div class="group">
+        <label>Overlays</label>
+        <div class="seg" id="overlay-seg">
+          <button data-toggle="links" class="on">Links</button>
+          <button data-toggle="rings" class="on">Range</button>
+          <button data-toggle="ghosts" class="on">Ghosts</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="roster"></section>
+
+    <footer id="legend">
+      <span><i class="dot nominal"></i>Nominal</span>
+      <span><i class="dot degraded"></i>Degraded</span>
+      <span><i class="dot lost"></i>Lost link</span>
+      <span><i class="dot hover"></i>Safe hover</span>
+      <span><i class="dot ghost"></i>Dead-reckoned belief</span>
+      <span><i class="swatch zone"></i>Comms-denied zone</span>
+    </footer>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

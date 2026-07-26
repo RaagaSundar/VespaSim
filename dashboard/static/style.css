@@ -1,0 +1,158 @@
+:root {
+  --bg: #0b1017;
+  --panel: rgba(16, 23, 33, 0.86);
+  --border: rgba(148, 163, 184, 0.18);
+  --text: #e2e8f0;
+  --muted: #7d8ba1;
+  --nominal: #34d399;
+  --degraded: #fbbf24;
+  --lost: #f87171;
+  --hover: #94a3b8;
+  --ghost: #a78bfa;
+  --zone: #ef4444;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 ui-sans-serif, -apple-system, "SF Pro Text", Inter, system-ui, sans-serif;
+  overflow: hidden;
+  height: 100vh;
+}
+
+#app { position: relative; width: 100vw; height: 100vh; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* --- panels --- */
+#hud, #tally, #controls, #roster, #legend {
+  position: absolute;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+#hud {
+  top: 16px; left: 16px;
+  padding: 12px 16px;
+  display: flex; gap: 28px; align-items: center;
+}
+#hud h1 { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+#hud .title span { color: var(--muted); font-size: 11px; }
+#hud .clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 22px; font-weight: 300;
+}
+#hud .clock small { font-size: 12px; color: var(--muted); margin-left: 2px; }
+
+#tally {
+  top: 16px; right: 16px;
+  padding: 10px 12px;
+  display: flex; gap: 6px;
+}
+.tally-item {
+  min-width: 62px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.03);
+  border-left: 3px solid transparent;
+}
+.tally-item .n { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tally-item .k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.tally-item.nominal  { border-left-color: var(--nominal); }
+.tally-item.degraded { border-left-color: var(--degraded); }
+.tally-item.lost     { border-left-color: var(--lost); }
+.tally-item.hover    { border-left-color: var(--hover); }
+.tally-item.links    { border-left-color: #38bdf8; }
+.tally-item.zero .n  { color: #3f4a5a; }
+
+#controls {
+  bottom: 16px; left: 16px;
+  padding: 12px 14px;
+  display: flex; gap: 20px; align-items: flex-end;
+}
+#controls .group { display: flex; flex-direction: column; gap: 6px; }
+#controls label {
+  font-size: 9.5px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.07em;
+}
+.seg { display: flex; gap: 3px; }
+.seg button {
+  font: inherit; font-size: 12px;
+  color: var(--muted);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid transparent;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.seg button:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+.seg button.on {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+
+#roster {
+  bottom: 16px; right: 16px;
+  width: 384px; max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+}
+.agent-row {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 8px; align-items: center;
+  padding: 5px 7px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+.agent-row + .agent-row { margin-top: 2px; }
+.agent-row .id { font-variant-numeric: tabular-nums; color: var(--muted); }
+.agent-row .why { color: var(--muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-row .rng { font-variant-numeric: tabular-nums; font-size: 10.5px; }
+.agent-row.nominal  { background: rgba(52, 211, 153, 0.07); }
+.agent-row.degraded { background: rgba(251, 191, 36, 0.10); }
+.agent-row.lost     { background: rgba(248, 113, 113, 0.12); }
+.agent-row.hover    { background: rgba(148, 163, 184, 0.10); }
+.agent-row.nominal .id  { color: var(--nominal); }
+.agent-row.degraded .id { color: var(--degraded); }
+.agent-row.lost .id     { color: var(--lost); }
+.agent-row.hover .id    { color: var(--hover); }
+
+/* Top-centred: the controls panel grows to the right along the bottom edge, and a
+   bottom-centred legend sits on top of its Overlays group. */
+#legend {
+  top: 16px; left: 50%; transform: translateX(-50%);
+  padding: 8px 14px;
+  display: flex; gap: 16px; align-items: center;
+  font-size: 11px; color: var(--muted);
+  white-space: nowrap;
+}
+#legend span { display: flex; gap: 6px; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.nominal { background: var(--nominal); }
+.dot.degraded { background: var(--degraded); }
+.dot.lost { background: var(--lost); }
+.dot.hover { background: var(--hover); }
+.dot.ghost { background: transparent; border: 1.5px dashed var(--ghost); }
+.swatch.zone {
+  width: 12px; height: 8px; display: inline-block;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  border-radius: 2px;
+}
+
+#roster::-webkit-scrollbar { width: 8px; }
+#roster::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.2); border-radius: 4px; }
+
+@media (max-width: 1500px) {
+  #legend { display: none; }
+}
+@media (max-width: 1100px) {
+  #roster { display: none; }
+}

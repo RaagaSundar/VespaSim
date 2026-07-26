@@ -34,3 +34,6 @@ build/
 *.swp
 .DS_Store
 Thumbs.db
+
+# --- Test caches ---
+.pytest_cache/

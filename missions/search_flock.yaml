@@ -1,0 +1,64 @@
+# Decentralised area search under partial jamming.
+#
+# Flocking degrades differently from formation, and this mission exists to show that contrast.
+# There is no leader to lose: each agent has a pre-briefed search lane, so goal-seeking survives
+# total comms loss. What it loses is the flock — separation, alignment and cohesion all run
+# only over believed neighbours. Jammed agents keep sweeping their lane but stop coordinating,
+# so the swarm visibly loosens and spreads instead of breaking at a specific point.
+#
+# The jammer sits mid-area so agents drift in and out of it during the sweep.
+
+name: "Area search — partial denial"
+description: >
+  Twelve-agent decentralised flocking search over a rectangular area with a jammer in the
+  middle. Contrasts with patrol_jammer.yaml: flocking loosens under denial rather than
+  collapsing, because goal-seeking is pre-briefed and needs no radio.
+
+swarm:
+  size: 12
+  agent_id_prefix: uav_
+  spawn:
+    origin: [20, 200]
+    spacing_m: 14
+
+behavior:
+  initial: flocking
+  flocking:
+    separation_gain: 2.6
+    alignment_gain: 1.1
+    cohesion_gain: 0.7
+    goal_gain: 1.2
+    separation_radius_m: 20
+  formation:
+    shape: grid
+    spacing_m: 18
+
+flight:
+  cruise_speed_mps: 9
+  cruise_altitude_m: 40
+  max_speed_mps: 13
+
+mission:
+  search_area:
+    min: [40, 40]
+    max: [600, 380]
+  waypoint_radius_m: 30
+  loop: true
+
+comms:
+  nominal_range_m: 90
+  belief_ttl_social_s: 1.2
+  belief_ttl_separation_s: 5.0     # hold collision-avoidance ghosts much longer
+  degraded_after_s: 0.5
+  lost_link_after_s: 1.5
+  safe_hover_after_s: 8.0
+  recover_hold_s: 1.2
+
+environment:
+  comms_denied_zones:
+    - id: jammer_center
+      shape: circle
+      center: [320, 210]
+      radius_m: 110
+      effective_range_m: 12
+      blocks_transit: true
