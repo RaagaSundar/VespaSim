@@ -1,0 +1,127 @@
+{#-
+  VespaSim swarm world template.
+
+  Rendered by sim_core/vespa_sim/world.py into worlds/generated/<world>.sdf. This is the
+  "SDF templating for a fixed swarm size" path: every agent is baked into the world at its
+  formation pose, so the swarm exists the moment the server starts, with no spawn race.
+
+  PX4 then ATTACHES to each pre-existing model via PX4_GZ_MODEL_NAME rather than spawning
+  it. That is deliberate: PX4's own spawn path calls the create service with
+  allow_renaming:false and redirects output to /dev/null (px4-rc.gzsim line 127), so a name
+  collision fails silently and only surfaces later as an opaque gz_bridge error. Owning
+  entity creation ourselves makes naming, pose, and failure all explicit.
+
+  Runtime-added agents use the same model via /world/<world>/create_multiple/blocking.
+
+  Unlike PX4's default.sdf, systems are declared inline here rather than relying on
+  GZ_SIM_SERVER_CONFIG_PATH. PX4's server.config loads libOpticalFlowSystem.so and
+  libGstCameraSystem.so, which we neither need nor want to depend on.
+-#}
+<?xml version="1.0" encoding="UTF-8"?>
+<sdf version="1.9">
+  <world name="{{ world }}">
+
+    <!-- 250 Hz physics matches PX4's expectation for the gz backend. -->
+    <physics type="ode">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>{{ real_time_factor }}</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+    <gravity>0 0 -9.8</gravity>
+    <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
+    <atmosphere type="adiabatic"/>
+
+    <!-- ============================ systems ============================
+         UserCommands is REQUIRED: it advertises /world/{{ world }}/create,
+         /create_multiple and /remove, which the runtime spawn/despawn path uses.
+         Without it those services simply do not exist.
+
+         Imu / AirPressure / Magnetometer / NavSat feed PX4's sensor stack. Drop any of
+         them and PX4 boots but never gets a position estimate, so it can never arm.
+
+         gz-sim-sensors-system is deliberately ABSENT. It exists to drive rendering-based
+         sensors (cameras, lidar, depth); vespa_x500 has none. Loading it would spin up
+         the ogre2 render engine in every headless run, which is pure cost at swarm scale.
+         Add it back if a future model gains a camera. -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-contact-system" name="gz::sim::systems::Contact"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>
+    <plugin filename="gz-sim-air-speed-system" name="gz::sim::systems::AirSpeed"/>
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+    <plugin filename="gz-sim-apply-link-wrench-system" name="gz::sim::systems::ApplyLinkWrench"/>
+
+    <scene>
+      <grid>false</grid>
+      <ambient>0.4 0.4 0.4 1</ambient>
+      <background>0.7 0.7 0.7 1</background>
+      <shadows>false</shadows>
+    </scene>
+
+    <!-- NavSat needs this or PX4 gets no GPS fix and never arms. -->
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>{{ latitude_deg }}</latitude_deg>
+      <longitude_deg>{{ longitude_deg }}</longitude_deg>
+      <elevation>{{ elevation }}</elevation>
+    </spherical_coordinates>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>1 1</size></plane>
+          </geometry>
+          <surface>
+            <friction><ode/></friction>
+            <bounce/>
+            <contact/>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>{{ ground_size }} {{ ground_size }}</size></plane>
+          </geometry>
+          <material>
+            <ambient>0.8 0.8 0.8 1</ambient>
+            <diffuse>0.8 0.8 0.8 1</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <light name="sunUTC" type="directional">
+      <pose>0 0 500 0 0 0</pose>
+      <cast_shadows>false</cast_shadows>
+      <intensity>1</intensity>
+      <direction>0.001 0.625 -0.78</direction>
+      <diffuse>0.904 0.904 0.904 1</diffuse>
+      <specular>0.271 0.271 0.271 1</specular>
+      <attenuation>
+        <range>2000</range>
+        <linear>0</linear>
+        <constant>1</constant>
+        <quadratic>0</quadratic>
+      </attenuation>
+      <spot><inner_angle>0</inner_angle><outer_angle>0</outer_angle><falloff>0</falloff></spot>
+    </light>
+
+    <!-- ===================== swarm: {{ agents | length }} agent(s) =====================
+         Names are vespa_x500_<agent_id>. Gazebo scopes each model's topics under
+         /model/<name>/..., so these names ARE the namespace isolation. -->
+{% for a in agents %}
+    <include>
+      <uri>model://{{ model }}</uri>
+      <name>{{ a.model_name }}</name>
+      <pose>{{ "%.4f"|format(a.pose.x) }} {{ "%.4f"|format(a.pose.y) }} {{ "%.4f"|format(a.pose.z) }} 0 0 {{ "%.4f"|format(a.pose.yaw) }}</pose>
+    </include>
+{% endfor %}
+
+  </world>
+</sdf>

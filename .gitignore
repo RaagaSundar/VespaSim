@@ -1,0 +1,36 @@
+# --- Vendored upstream (read-only, not our source) ---
+# The upstream gz-sim tree is a reference checkout only. Plugins here build against
+# the apt-installed libgz-sim8-dev, NOT against this tree, so it stays out of git.
+gz-sim-main/
+gz-sim-main.zip
+
+# --- Generated simulation artifacts ---
+# World/model SDFs rendered from templates by sim_core/scripts. Regenerate, never commit.
+worlds/generated/
+models/generated/
+
+# --- Runtime state ---
+run/
+logs/
+*.log
+*.ulg
+*.pid
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# --- C++ / CMake build output ---
+build/
+*.so
+*.o
+
+# --- Editor / OS noise ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

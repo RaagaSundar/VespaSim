@@ -1,0 +1,67 @@
+# VespaSim swarm configuration — the single source of truth for swarm size and layout.
+#
+# Everything downstream (world generation, entity spawning, PX4 instance launch, port
+# allocation, bridge topic namespaces) is derived from this file. Change `count` here and
+# nothing else needs editing.
+
+swarm:
+  # Number of agents. Target operating range is 8-15 full-fidelity agents.
+  # Each agent costs roughly one CPU core (PX4 SITL is effectively single-core) plus a
+  # share of the gz physics server, so `count` should stay <= nproc - 2.
+  count: 8
+
+  # Model directory name under models/. Must contain model.sdf + model.config.
+  model: vespa_x500
+
+  # Gazebo world name. The generated SDF lands in worlds/generated/<world>.sdf and the
+  # gz-transport namespace becomes /world/<world>/...
+  world: vespa_swarm
+
+formation:
+  # grid | line | circle | explicit
+  type: grid
+
+  # Metres between neighbouring agents. Must exceed the x500 rotor span (~0.7 m) with
+  # margin; too tight and agents clip each other on spawn or wash each other on takeoff.
+  spacing: 4.0
+
+  # Formation centre / start corner, in gz world frame ENU (x=East, y=North, z=Up).
+  # z is the spawn height above ground. The x500's base_link sits 0.24 m above its origin,
+  # so z=0.2 puts the legs just on the ground without initial interpenetration.
+  origin: [0.0, 0.0, 0.20]
+
+  # grid only: agents per row. Rows fill along +x, then step along +y.
+  columns: 4
+
+  # circle only: radius in metres (ignored by other formation types).
+  radius: 10.0
+
+  # explicit only: one [x, y, z] per agent; length must equal swarm.count.
+  # Overrides spacing/columns/radius when type == explicit.
+  positions: []
+
+  # Yaw for every agent, radians. All agents face the same way by default.
+  yaw: 0.0
+
+px4:
+  # Airframe id. 4001 = gz x500 quadrotor (ROMFS/.../airframes/4001_gz_x500).
+  # This supplies the mixer and rotor geometry; it only *defaults* the model name, so our
+  # custom model survives.
+  autostart: 4001
+
+  # Seconds between launching consecutive PX4 instances. PX4 instances that start
+  # simultaneously contend for CPU during EKF convergence and can trip sensor timeouts
+  # (PX4 issue #25089). Staggering also keeps startup diagnosable.
+  stagger_seconds: 2.5
+
+  # Per-instance readiness timeout: how long to wait for a MAVLink heartbeat plus a valid
+  # local position estimate before declaring that agent failed.
+  ready_timeout_s: 90
+
+  # Run gz headless. Mandatory above ~4 agents; rendering dominates cost at swarm scale.
+  headless: true
+
+sim:
+  # Physics real-time factor cap. Leave at 1.0 for a swarm — PX4's gz integration slaves
+  # PX4's clock to gz with no back-pressure, so running fast starves the autopilots.
+  real_time_factor: 1.0
