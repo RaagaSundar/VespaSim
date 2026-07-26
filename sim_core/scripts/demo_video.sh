@@ -24,7 +24,7 @@ say "1/5  The whole swarm is defined in one file"
 grep -E '^\s{2}(count|model|world):|^\s{2}type:|^\s{2}spacing:' sim_core/config/swarm.yaml
 sleep 3
 
-say "2/5  Boot 15 drones into one Gazebo world"
+say "2/5  Boot 15 drones into one simulator world"
 python3 sim_core/scripts/gen_world.py --count 15 2>/dev/null | sed -n '1,6p'
 gz sim -s -r -v 1 worlds/generated/vespa_swarm.sdf >/tmp/demo_gz.log 2>&1 &
 for _ in $(seq 1 90); do

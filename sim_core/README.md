@@ -1,7 +1,7 @@
 # VespaSim sim-core
 
-Simulation core for the drone swarm: brings up N PX4-flown agents in one Gazebo Harmonic
-world and exposes each agent on the topics in [interface/swarm_contract.md](../interface/swarm_contract.md).
+Simulation core for the drone swarm: brings up N PX4-flown agents in one simulator world and
+exposes each agent on the topics in [interface/swarm_contract.md](../interface/swarm_contract.md).
 
 ## Status
 
@@ -21,7 +21,19 @@ PX4 needs a one-time dependency install that requires sudo:
 bash ~/PX4-Autopilot/Tools/setup/ubuntu.sh --no-nuttx
 ```
 
-Everything runs inside WSL2 Ubuntu. Gazebo Harmonic (gz-sim 8.13) is already installed.
+Everything runs inside WSL2 Ubuntu. The simulation engine is an external system dependency,
+installed from the OS package manager at the release pinned in the toolchain notes; it is
+already present on the dev box and is not vendored in this repository.
+
+## Running the simulator
+
+Every invocation goes through `sim_core/bin/vespasim`, the project's runtime driver. Nothing
+else in the project or its docs calls the engine binary directly, so the engine can be
+upgraded or swapped by editing that one file. Put it on your PATH:
+
+```bash
+export PATH="$PWD/sim_core/bin:$PATH"
+```
 
 ## Quick start
 
@@ -37,7 +49,7 @@ Boot the world headless and check namespacing:
 sim_core/scripts/test_namespacing.sh 8
 ```
 
-Run the bridge against a live world (needs a gz server already running):
+Run the bridge against a live world (needs a sim server already running):
 
 ```bash
 python3 sim_core/scripts/run_bridge.py
@@ -45,7 +57,7 @@ python3 sim_core/scripts/run_bridge.py
 
 ## Developing against the contract without the simulator
 
-`mock_swarm.py` publishes the entire contract with no Gazebo and no PX4. Agents move and
+`mock_swarm.py` publishes the entire contract with no simulator and no PX4. Agents move and
 respond to commands, so anything downstream of the contract can be built and rehearsed
 against it.
 
@@ -73,6 +85,19 @@ python3 sim_core/scripts/check_contract.py --command-test 2   # per-agent addres
 pretending to be working per-agent control. This is the project's DONE bar in miniature,
 and the same command validates the finished PX4 system later.
 
+## Validating the airframe
+
+`validate_flight_envelope.py` derives the thrust envelope from `models/<model>/model.sdf`
+and checks recorded telemetry against it:
+
+```bash
+python3 sim_core/scripts/validate_flight_envelope.py            # envelope + warnings
+python3 sim_core/scripts/validate_flight_envelope.py --csv flight.csv
+```
+
+Note the current airframe hovers at ~76% of maximum rotor speed (thrust-to-weight 1.74),
+leaving ~24% headroom. Formation controllers that assume ~2.0 will saturate.
+
 ## Demo runbook
 
 Run the visual demo small and the scale demo separately. Five agents with the GUI reads on
@@ -81,14 +106,14 @@ screen; fifteen headless proves capacity but looks like nothing.
 ```bash
 # terminal 1 - world with GUI, small swarm
 python3 sim_core/scripts/gen_world.py --count 5
-export GZ_SIM_RESOURCE_PATH=$PWD/models:$HOME/PX4-Autopilot/Tools/simulation/gz/models
-gz sim -r worlds/generated/vespa_swarm.sdf
+export VESPASIM_ASSET_PATH=$PWD/models:$HOME/PX4-Autopilot/Tools/simulation/gz/models
+vespasim sim -r --gui-config sim_core/config/viewer.config worlds/generated/vespa_swarm.sdf
 
 # terminal 2 - bridge
 python3 sim_core/scripts/run_bridge.py --count 5
 
 # terminal 3 - watch the swarm
-gz topic -e -t /vespa/swarm/roster
+vespasim topic -e -t /vespa/swarm/roster
 
 # terminal 4 - the money shot: command ONE agent
 python3 sim_core/scripts/check_contract.py --command-test 3
@@ -105,23 +130,31 @@ time factor and CPU, not a crowded viewport.
 ## Layout
 
 ```
+bin/vespasim             runtime driver - the only place the engine binary is named
 config/swarm.yaml        swarm size, formation, model type - the single source of truth
+config/viewer.config     dark viewer layout - demo/recording preset, no start-up dialog
+vespa_sim/runtime.py     adapter - the only module importing the engine's Python bindings
 vespa_sim/config.py      validation + grid/line/circle/explicit formations
 vespa_sim/ports.py       per-instance PX4 ports (see the 14549 clamp notes)
 vespa_sim/world.py       renders worlds/vespa_swarm.sdf.jinja
-vespa_sim/spawn.py       runtime spawn/despawn via UserCommands services
-vespa_sim/bridge.py      gz <-> MAVLink, publishes the contract
+vespa_sim/spawn.py       runtime spawn/despawn via the user-commands services
+vespa_sim/bridge.py      sim <-> MAVLink, publishes the contract
 scripts/                 CLIs and tests
 ```
 
+Two boundaries keep the engine's identity out of the rest of the project, and both are
+enforced rather than conventional: `check_no_engine_imports.py` fails the build if any module
+outside `runtime.py` imports the engine package directly.
+
 ## Things that will bite you
 
-- **`gz sdf -k` cannot validate the generated world.** It resolves `model://` through a
-  callback only gz-sim installs at runtime, so every `<include>` reports "Unable to find
-  uri" even when `GZ_SIM_RESOURCE_PATH` is correct. Booting the server is the real test.
-- **A stale `gz` process invalidates every test**, because it keeps serving the old world
+- **`vespasim sdf -k` cannot validate the generated world.** It resolves `model://` through a
+  callback only the engine installs at runtime, so every `<include>` reports "Unable to find
+  uri" even when the asset path is correct. Booting the server is the real test.
+- **A stale engine process invalidates every test**, because it keeps serving the old world
   and topics. The test scripts refuse to start if one is running. Clear it with
-  `pkill -9 -x gz`.
+  `pkill -9 -x gz` — that argument is the engine's real process name, which is fixed by its
+  package and is not something the wrapper can rename.
 - **`OdometryPublisher` defaults to `<dimensions>2</dimensions>`**, which never writes
   `position.z` and emits vertical velocity as pure noise. A drone would silently report
   altitude 0 forever.

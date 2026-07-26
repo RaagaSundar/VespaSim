@@ -24,10 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gz.msgs10.battery_state_pb2 import BatteryState  # noqa: E402
-from gz.msgs10.odometry_pb2 import Odometry  # noqa: E402
-from gz.msgs10.stringmsg_pb2 import StringMsg  # noqa: E402
-from gz.transport13 import Node  # noqa: E402
+from vespa_sim.runtime import BatteryState, Node, Odometry, StringMsg  # noqa: E402
 
 from vespa_sim import config as cfgmod  # noqa: E402
 from vespa_sim import world as worldmod  # noqa: E402

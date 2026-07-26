@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # One-command demo driver.
 #
-#   sim_core/scripts/demo.sh mock [COUNT]   # contract-level demo, no Gazebo, no PX4
-#   sim_core/scripts/demo.sh sim  [COUNT]   # real Gazebo world + bridge (headless)
-#   sim_core/scripts/demo.sh gui  [COUNT]   # real Gazebo world + bridge + viewer
+#   sim_core/scripts/demo.sh mock [COUNT]   # contract-level demo, no simulator, no PX4
+#   sim_core/scripts/demo.sh sim  [COUNT]   # real simulator world + bridge (headless)
+#   sim_core/scripts/demo.sh gui  [COUNT]   # real simulator world + bridge + viewer
 #
 # mock : agents move and respond to commands. Kinematic only, NO autopilot.
 #        Use to demo and rehearse the contract surface end to end.
@@ -50,7 +50,7 @@ fi
 
 case "$MODE" in
   mock)
-    banner "MOCK DEMO - $COUNT agents, no Gazebo, no PX4"
+    banner "MOCK DEMO - $COUNT agents, no simulator, no PX4"
     echo "Kinematic motion only. Proves the contract surface, NOT flight dynamics."
     python3 sim_core/scripts/mock_swarm.py --count "$COUNT" &
     PIDS+=($!)
@@ -58,15 +58,16 @@ case "$MODE" in
     ;;
 
   sim|gui)
-    banner "SIMULATOR DEMO - $COUNT agents, real Gazebo physics"
+    banner "SIMULATOR DEMO - $COUNT agents, real simulator physics"
     export GZ_SIM_RESOURCE_PATH="$REPO/models:$PX4_DIR/Tools/simulation/gz/models:$PX4_DIR/Tools/simulation/gz/worlds${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
 
     echo "[1/3] generating world"
     python3 sim_core/scripts/gen_world.py --count "$COUNT" | sed 's/^/      /'
 
-    echo "[2/3] starting gz server"
+    echo "[2/3] starting sim server"
     if [[ "$MODE" == "gui" ]]; then
-      gz sim -r "$REPO/worlds/generated/vespa_swarm.sdf" >/tmp/vespa_gz.log 2>&1 &
+      gz sim -r --gui-config "$REPO/sim_core/config/viewer.config" \
+        "$REPO/worlds/generated/vespa_swarm.sdf" >/tmp/vespa_gz.log 2>&1 &
     else
       gz sim -s -r "$REPO/worlds/generated/vespa_swarm.sdf" >/tmp/vespa_gz.log 2>&1 &
     fi

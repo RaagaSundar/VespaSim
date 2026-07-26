@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract mock: emit the full swarm contract with no Gazebo and no PX4.
+"""Contract mock: emit the full swarm contract with no simulator and no PX4.
 
 This is an integration target for the swarm-layer track. It publishes and subscribes
 exactly what interface/swarm_contract.md specifies, with agents that move and respond to
@@ -41,10 +41,7 @@ from typing import Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gz.msgs10.battery_state_pb2 import BatteryState  # noqa: E402
-from gz.msgs10.odometry_pb2 import Odometry  # noqa: E402
-from gz.msgs10.stringmsg_pb2 import StringMsg  # noqa: E402
-from gz.transport13 import Node  # noqa: E402
+from vespa_sim.runtime import BatteryState, Node, Odometry, StringMsg  # noqa: E402
 
 from vespa_sim import config as cfgmod  # noqa: E402
 
@@ -417,7 +414,7 @@ def main() -> int:
     swarm = MockSwarm(cfg, agents)
 
     print(f"MOCK swarm: {cfg.count} agents, world '{cfg.world}', model '{cfg.model}'")
-    print("No Gazebo and no PX4 involved. Kinematic motion only, not flight dynamics.")
+    print("No simulator and no PX4 involved. Kinematic motion only, not flight dynamics.")
     print(f"\npublishing /vespa/agent/<id>/{{state,battery,health,cmd_ack}} "
           f"and /vespa/swarm/roster")
     print("subscribing /vespa/agent/<id>/cmd")

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the gz side of the swarm: world boots, every agent exists as a distinct model,
+# Verify the simulator side of the swarm: world boots, every agent exists as a distinct model,
 # and every agent's telemetry topics are uniquely namespaced. Needs NO PX4 -- this tests
 # requirements 1 (spawner) and 2 (namespacing) in isolation.
 #
@@ -24,7 +24,7 @@ cleanup() {
     kill "$GZ_PID" 2>/dev/null
     wait "$GZ_PID" 2>/dev/null
   fi
-  # Match the executable name exactly. A -f pattern like 'gz sim' also matches this
+  # Match the engine's executable name exactly. A -f pattern also matches this
   # script's own `bash -c` command line, so pkill -f kills the very shell running it.
   pkill -9 -x gz 2>/dev/null
   return 0
@@ -34,7 +34,7 @@ trap cleanup EXIT
 # A server left over from a previous run still owns the world name and keeps publishing
 # the OLD topics. Every check below would then pass against stale state. Refuse to start.
 if pgrep -x gz >/dev/null 2>&1; then
-  echo "A gz process is already running:" >&2
+  echo "A simulator process is already running:" >&2
   pgrep -ax gz >&2
   echo "Refusing to run: results would reflect the stale world, not this one." >&2
   echo "Stop it with:  pkill -9 -x gz" >&2
@@ -47,8 +47,8 @@ python3 "$REPO/sim_core/scripts/gen_world.py" --count "$COUNT" >/dev/null || {
 [[ -f "$WORLD_SDF" ]] || { echo "no world SDF at $WORLD_SDF"; exit 1; }
 
 echo "=== validating SDF is well-formed XML ==="
-# NOTE: `gz sdf -k` is NOT usable here. It resolves model:// via an sdf::setFindCallback
-# that only gz-sim installs at runtime, so every <include> reports "Unable to find uri"
+# NOTE: the engine's `sdf -k` check is NOT usable here. It resolves model:// via an sdf::setFindCallback
+# that only the engine installs at runtime, so every <include> reports "Unable to find uri"
 # even when GZ_SIM_RESOURCE_PATH is correct. Well-formedness here; the server boot below
 # is the real semantic test.
 if ! python3 -c "import sys,xml.etree.ElementTree as ET; ET.parse(sys.argv[1])" "$WORLD_SDF"; then
@@ -56,7 +56,7 @@ if ! python3 -c "import sys,xml.etree.ElementTree as ET; ET.parse(sys.argv[1])" 
 fi
 echo "XML OK"
 
-echo "=== starting headless gz server ==="
+echo "=== starting headless sim server ==="
 gz sim -s -r -v 2 "$WORLD_SDF" >/tmp/vespa_gz.log 2>&1 &
 GZ_PID=$!
 
@@ -64,7 +64,7 @@ GZ_PID=$!
 for _ in $(seq 1 40); do
   if gz topic -l 2>/dev/null | grep -q "^/world/${WORLD_NAME}/clock$"; then break; fi
   if ! kill -0 "$GZ_PID" 2>/dev/null; then
-    echo "gz server died during startup:"; tail -30 /tmp/vespa_gz.log; exit 1
+    echo "simulation server died during startup:"; tail -30 /tmp/vespa_gz.log; exit 1
   fi
   sleep 0.5
 done

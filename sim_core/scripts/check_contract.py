@@ -28,10 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from gz.msgs10.battery_state_pb2 import BatteryState  # noqa: E402
-from gz.msgs10.odometry_pb2 import Odometry  # noqa: E402
-from gz.msgs10.stringmsg_pb2 import StringMsg  # noqa: E402
-from gz.transport13 import Node  # noqa: E402
+from vespa_sim.runtime import BatteryState, Node, Odometry, StringMsg  # noqa: E402
 
 CLIMB_THRESHOLD_M = 1.0     # commanded agent must gain at least this
 STATIC_TOLERANCE_M = 0.35   # every other agent must stay within this
