@@ -1,0 +1,22 @@
+# This repo is edited on Windows but executed inside WSL2 Linux. Git's default
+# autocrlf would hand shell scripts back with CRLF endings, and bash then fails on the
+# shebang with "bad interpreter: /usr/bin/env bash^M". Pin everything the Linux side
+# executes or parses to LF.
+
+* text=auto eol=lf
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.sdf  text eol=lf
+*.jinja text eol=lf
+*.config text eol=lf
+*.md   text eol=lf
+
+# Binary assets must never be line-ending converted.
+*.png  binary
+*.jpg  binary
+*.dae  binary
+*.stl  binary
+*.zip  binary

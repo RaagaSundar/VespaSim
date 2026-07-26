@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  VespaSim x500 — PX4's stock x500 plus swarm telemetry.
+
+  NAMESPACING, READ BEFORE EDITING:
+  This single file is shared by EVERY agent in the swarm. PX4 spawns it once per instance
+  under the name "vespa_x500_<i>" (px4-rc.gzsim: MODEL_NAME_INSTANCE="${MODEL_NAME}_${px4_instance}").
+  Per-agent topic isolation therefore comes from Gazebo's automatic /model/<model_name>/ scoping,
+  NOT from anything written here.
+
+  => Do NOT set <odom_topic>. Leaving it unset yields /model/vespa_x500_<i>/odometry, which is
+     unique per agent. Hardcoding it would collapse all agents onto one topic.
+
+  The base include and the four motor plugins are byte-for-byte PX4's x500 so flight dynamics
+  are unchanged. Only the two telemetry plugins at the bottom are ours.
+-->
+<sdf version='1.9'>
+  <model name='vespa_x500'>
+
+    <!-- PX4's airframe. Provides base_link and the sensors gz_bridge subscribes to:
+         imu_sensor, magnetometer_sensor, navsat_sensor, air_pressure_sensor.
+         Renaming any of those breaks PX4's sensor feed. -->
+    <include merge='true'>
+      <uri>model://x500_base</uri>
+    </include>
+
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_0_joint</jointName>
+      <linkName>rotor_0</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1000.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>0</motorNumber>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_1_joint</jointName>
+      <linkName>rotor_1</linkName>
+      <turningDirection>ccw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1000.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>1</motorNumber>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_2_joint</jointName>
+      <linkName>rotor_2</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1000.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>2</motorNumber>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+    <plugin filename="gz-sim-multicopter-motor-model-system" name="gz::sim::systems::MulticopterMotorModel">
+      <jointName>rotor_3_joint</jointName>
+      <linkName>rotor_3</linkName>
+      <turningDirection>cw</turningDirection>
+      <timeConstantUp>0.0125</timeConstantUp>
+      <timeConstantDown>0.025</timeConstantDown>
+      <maxRotVelocity>1000.0</maxRotVelocity>
+      <motorConstant>8.54858e-06</motorConstant>
+      <momentConstant>0.016</momentConstant>
+      <commandSubTopic>command/motor_speed</commandSubTopic>
+      <motorNumber>3</motorNumber>
+      <rotorDragCoefficient>8.06428e-05</rotorDragCoefficient>
+      <rollingMomentCoefficient>1e-06</rollingMomentCoefficient>
+      <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      <motorType>velocity</motorType>
+    </plugin>
+
+    <!-- ==================== VespaSim telemetry ==================== -->
+
+    <!-- Position / orientation / velocity -> /model/vespa_x500_<i>/odometry (gz.msgs.Odometry).
+         dimensions=3 is MANDATORY: with the default of 2, gz never writes pose.position.z and
+         emits twist.linear.z / twist.angular.x / twist.angular.y as pure noise. A 2D odometry
+         publisher on a drone silently reports altitude 0 forever. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <!-- Values published are absolute world pose. Named so consumers aren't misled into
+           thinking this is a spawn-relative odom frame. -->
+      <odom_frame>vespa_world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <!-- <odom_topic> deliberately unset — see header comment. -->
+    </plugin>
+
+    <!-- Battery proxy -> /model/vespa_x500_<i>/battery/vespa_pack/state (gz.msgs.BatteryState).
+         Models a 4S 5.0Ah LiPo. ~250 W hover draw => capacity*voltage/power_load
+         = 5.0*16.8/250 = 0.336 h ~= 20 min endurance, which is realistic for an x500.
+
+         fix_issue_225 is MANDATORY: without it gz drains 100x too fast and reports
+         percentage on 0..1 instead of 0..100, contradicting the contract.
+
+         start_draining is set explicitly because the plugin's automatic motion detection only
+         inspects JOINT velocity/force commands; a thrust-driven multicopter may never trip it. -->
+    <plugin filename="gz-sim-linearbatteryplugin-system" name="gz::sim::systems::LinearBatteryPlugin">
+      <battery_name>vespa_pack</battery_name>
+      <voltage>16.8</voltage>
+      <open_circuit_voltage_constant_coef>16.8</open_circuit_voltage_constant_coef>
+      <open_circuit_voltage_linear_coef>-3.0</open_circuit_voltage_linear_coef>
+      <initial_charge>5.0</initial_charge>
+      <capacity>5.0</capacity>
+      <resistance>0.05</resistance>
+      <smooth_current_tau>2.0</smooth_current_tau>
+      <power_load>250.0</power_load>
+      <start_draining>true</start_draining>
+      <fix_issue_225>true</fix_issue_225>
+    </plugin>
+
+  </model>
+</sdf>
