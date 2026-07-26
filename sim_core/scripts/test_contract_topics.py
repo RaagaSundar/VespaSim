@@ -53,9 +53,10 @@ def wait_for(predicate, timeout: float, interval: float = 0.25) -> bool:
 
 
 def main() -> int:
-    if subprocess.run(["pgrep", "-x", "gz"], capture_output=True).returncode == 0:
-        print("gz already running; refusing to test against stale state "
-              "(pkill -9 -x gz)", file=sys.stderr)
+    try:
+        procs.assert_clean()
+    except RuntimeError as exc:
+        print(exc, file=sys.stderr)
         return 1
 
     cfg = dataclasses.replace(cfgmod.load(), count=N)

@@ -16,6 +16,9 @@ WORLD_SDF="$REPO/worlds/generated/${WORLD_NAME}.sdf"
 
 export GZ_SIM_RESOURCE_PATH="$REPO/models:$PX4_DIR/Tools/simulation/gz/models:$PX4_DIR/Tools/simulation/gz/worlds${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
 
+# shellcheck source=_sim_procs.sh
+source "$REPO/sim_core/scripts/_sim_procs.sh"
+
 fail() { echo "FAIL: $*" >&2; FAILED=1; }
 FAILED=0
 
@@ -24,22 +27,14 @@ cleanup() {
     kill "$GZ_PID" 2>/dev/null
     wait "$GZ_PID" 2>/dev/null
   fi
-  # Match the engine's executable name exactly. A -f pattern also matches this
-  # script's own `bash -c` command line, so pkill -f kills the very shell running it.
-  pkill -9 -x gz 2>/dev/null
+  sim_kill
   return 0
 }
 trap cleanup EXIT
 
 # A server left over from a previous run still owns the world name and keeps publishing
-# the OLD topics. Every check below would then pass against stale state. Refuse to start.
-if pgrep -x gz >/dev/null 2>&1; then
-  echo "A simulator process is already running:" >&2
-  pgrep -ax gz >&2
-  echo "Refusing to run: results would reflect the stale world, not this one." >&2
-  echo "Stop it with:  pkill -9 -x gz" >&2
-  exit 1
-fi
+# the OLD topics, so every check below would validate stale state instead of this world.
+sim_assert_clean || exit 1
 
 echo "=== generating world for $COUNT agents ==="
 python3 "$REPO/sim_core/scripts/gen_world.py" --count "$COUNT" >/dev/null || {
